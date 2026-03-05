@@ -1,0 +1,152 @@
+
+@font-face {
+    font-family: 'Nunito';
+    src: url('../source/fonts/static/Nunito-Bold.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+} 
+body {
+    background-color: #1e1f20;
+    font-family: 'Nunito', sans-serif;
+    
+}
+
+.content-view {
+    flex: 1;
+    padding: 20px;
+    background-color: #131314;
+    /* Light gray for content area */
+    height: calc(100vh - 64px);
+    box-sizing: border-box;
+    border-radius: 15px;
+    margin: 0 20px 0 0;
+}
+.content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+}
+#content-title {
+    font-size: 34px;
+    font-weight: bold;
+    color: #e0e3e8;
+}
+#content-term {
+    font-size: 16px;
+    font-weight: bold;
+    color: #e0e3e8;
+}
+#time-left {
+    width: 150px;
+    height: 50px;
+    background-color: #4c4161;
+    border-radius: 15px;
+    color: #ebdbff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.content-tasks {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    height: 450px;
+}
+.content-tasks-left {
+    width: 50%;
+    height: 100%;
+}
+.content-tasks-right {
+    width: 50%;
+    height: 100%;
+}
+
+.todo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 50px;
+}
+
+.todo-header p {
+    font-size: 20px;
+    font-weight: bold;
+    color: #e0e3e8;
+    margin-left: 20px;
+}
+
+.todo-header button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background-color: #4c4161;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-right: 20px;
+}
+
+.todo-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 400px;
+    overflow-y: auto;
+}
+
+.todo-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 90%;
+    height: 50px;
+    color: #e0e3e8;
+}   
+/* how to change scrol design */
+.todo-list::-webkit-scrollbar {
+    width: 10px;
+}
+.todo-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+.todo-list::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+.todo-list::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+.todo-item-left {
+    display: flex;
+    justify-content: start;
+    gap: 20px;
+    align-items: center;
+    width: 80%;
+    height: 50px;
+    color: #e0e3e8;
+}
+.todo-item-right {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 20%;
+    height: 50px;
+    color: #e0e3e8;
+}
+
+mdui-checkbox {
+    width: 20px;
+    height: 20px;
+    
+}
+

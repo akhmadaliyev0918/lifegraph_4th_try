@@ -1,0 +1,8 @@
+.analysis-view {
+    flex: 1;
+    padding: 20px;
+    background-color: #d1f2eb;
+    /* Light teal for distinction */
+    height: calc(100vh - 64px);
+    box-sizing: border-box;
+}

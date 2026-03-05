@@ -1,0 +1,8 @@
+.focus-view {
+    flex: 1;
+    padding: 20px;
+    background-color: #f9e79f;
+    /* Light yellow for distinction */
+    height: calc(100vh - 64px);
+    box-sizing: border-box;
+}

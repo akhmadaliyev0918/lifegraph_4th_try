@@ -1,0 +1,8 @@
+.setting-view {
+    flex: 1;
+    padding: 20px;
+    background-color: #e8daef;
+    /* Light purple for distinction */
+    height: calc(100vh - 64px);
+    box-sizing: border-box;
+}
