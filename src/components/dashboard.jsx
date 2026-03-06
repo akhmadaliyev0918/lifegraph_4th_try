@@ -3,26 +3,17 @@ import './dashboard.css';
 import addUrl from '../source/icons/add.svg';
 import 'mdui/components/checkbox.js';
 import { useState, useEffect } from 'react';
+import TaskModal from './TaskModal';
 import { format, subDays, addDays, startOfYear, endOfYear, eachDayOfInterval, isSameDay, parseISO } from 'date-fns';
-import { api } from '../services/api';
+// import { api } from '../services/api';
 import { CheckCircle2, Circle, Edit2, Trash2, Plus, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 const Dashboard = () => {
     const [date, setDate] = useState(new Date());
-    const [tasks, setTasks] = useState([
-        { id: 1, name: "Study Math", completed: false, duration: 30, time: "12:30" },
-        { id: 2, name: "Study Physics", completed: false, duration: 30, time: "12:30" },
-        { id: 3, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 4, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 5, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 6, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 7, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 8, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 9, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-        { id: 10, name: "Study Chemistry", completed: false, duration: 30, time: "12:30" },
-    ]);
+    const [tasks, setTasks] = useState([]);
     const [heatmapData, setHeatmapData] = useState([]);
     const [newTaskTitle, setNewTaskTitle] = useState('');
     const [newTaskDuration, setNewTaskDuration] = useState('');
+    const [modalOpen, setModalOpen] = useState(false);
     const [editingTask, setEditingTask] = useState(null);
 
     const dateStr = format(date, 'yyyy-MM-dd');
@@ -31,69 +22,94 @@ const Dashboard = () => {
         loadData();
     }, [dateStr]);
 
-    async function loadData() {
-        try {
-            const [tasksData, analyticsData] = await Promise.all([
-                api.getTasks(dateStr),
-                api.getAnalytics()
-            ]);
-            setTasks(tasksData);
-            setHeatmapData(analyticsData.heatmap);
-        } catch (error) {
-            console.error("Failed to load data", error);
-        }
+    function getStoredData(key, defaultValue = []) {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : defaultValue;
     }
 
-    async function handleAddTask(e) {
+    function setStoredData(key, data) {
+        localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function loadData() {
+        // Load tasks for the selected date
+        const allTasks = getStoredData('ffv-tasks');
+        setTasks(allTasks.filter(t => t.date === dateStr));
+        // Heatmap data
+        const heatmap = allTasks.reduce((acc, task) => {
+            const date = task.date;
+            let dayData = acc.find(d => d.date === date);
+            if (!dayData) {
+                dayData = { date, total_tasks: 0, completed_tasks: 0 };
+                acc.push(dayData);
+            }
+            dayData.total_tasks += 1;
+            if (task.completed) dayData.completed_tasks += 1;
+            return acc;
+        }, []);
+        setHeatmapData(heatmap);
+    }
+
+    function handleAddTask(e) {
         e.preventDefault();
         if (!newTaskTitle.trim()) return;
-
         const newTask = {
             title: newTaskTitle,
             planned_duration_minutes: newTaskDuration ? parseInt(newTaskDuration) : null,
-            date: dateStr
+            date: dateStr,
+            id: Date.now().toString(),
+            completed: false
         };
-
-        // Optimistic update
-        const tempId = `temp-${Date.now()}`;
-        setTasks([...tasks, { ...newTask, id: tempId, completed: false }]);
+        const allTasks = getStoredData('ffv-tasks');
+        allTasks.push(newTask);
+        setStoredData('ffv-tasks', allTasks);
         setNewTaskTitle('');
         setNewTaskDuration('');
-
-        await api.addTask(newTask);
+        setModalOpen(false);
         loadData();
     }
 
-    async function handleToggleTask(task) {
+    function handleToggleTask(task) {
         const newCompleted = !task.completed;
-
-        // Optimistic update
-        setTasks(tasks.map(t => t.id === task.id ? { ...t, completed: newCompleted } : t));
-
-        await api.logTask(task.id, {
-            date: dateStr,
-            completed: newCompleted,
-            actual_duration_minutes: newCompleted ? task.planned_duration_minutes : 0,
-            completion_percentage: newCompleted ? 100 : 0
-        });
+        const allTasks = getStoredData('ffv-tasks');
+        const idx = allTasks.findIndex(t => t.id === task.id);
+        if (idx !== -1) {
+            allTasks[idx] = {
+                ...allTasks[idx],
+                completed: newCompleted,
+                actual_duration_minutes: newCompleted ? allTasks[idx].planned_duration_minutes : 0,
+                completion_percentage: newCompleted ? 100 : 0
+            };
+            setStoredData('ffv-tasks', allTasks);
+        }
         loadData();
     }
 
-    async function handleDeleteTask(id) {
-        setTasks(tasks.filter(t => t.id !== id));
-        await api.deleteTask(id);
+    // Update task
+    function handleUpdateTask(id, updatedFields) {
+        const allTasks = getStoredData('ffv-tasks');
+        const idx = allTasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+            allTasks[idx] = {
+                ...allTasks[idx],
+                ...updatedFields
+            };
+            setStoredData('ffv-tasks', allTasks);
+            setEditingTask(null);
+            loadData();
+        }
+    }
+
+    // Delete task
+    function handleDeleteTask(id) {
+        const allTasks = getStoredData('ffv-tasks');
+        const newTasks = allTasks.filter(t => t.id !== id);
+        setStoredData('ffv-tasks', newTasks);
         loadData();
     }
 
-    async function handleEditTask(e) {
-        e.preventDefault();
-        if (!editingTask) return;
 
-        setTasks(tasks.map(t => t.id === editingTask.id ? editingTask : t));
-        await api.updateTask(editingTask.id, editingTask);
-        setEditingTask(null);
-        loadData();
-    }
+
 
     // Heatmap generation
     const yearStart = startOfYear(new Date());
@@ -151,18 +167,27 @@ const Dashboard = () => {
                 <div className="content-tasks-left">
                     <div className="todo-header">
                         <p>Task</p>
-                        <button><img src={addUrl} alt="" /></button>
+                        <button onClick={() => { setModalOpen(true); setNewTaskTitle(''); setNewTaskDuration(''); }}><img src={addUrl} alt="Add" /></button>
                     </div>
                     <div className="todo-list">
                         {tasks.map((task) => (
-                            <div className="todo-item">
+                            <div className={`todo-item${task.completed ? ' completed' : ''}`} key={task.id}>
                                 <div className="todo-item-left">
-                                    <mdui-checkbox></mdui-checkbox>
-                                    <p>{task.name}</p>
+                                    <input type="checkbox" checked={task.completed} onChange={() => handleToggleTask(task)} />
+                                    <span className="task-title">{task.title || task.name}</span>
                                 </div>
                                 <div className="todo-item-right">
-                                    <p>{task.duration}</p>
-                                    <p>{task.time}</p>
+                                    <span className="task-duration">
+                                        <span>{task.planned_duration_minutes || task.duration}</span>
+                                        <span style={{margin: '0 2px', fontWeight: 'bold'}}>|</span>
+                                        <span>min</span>
+                                    </span>
+                                    <button onClick={() => {
+                                        setEditingTask(task);
+                                        setNewTaskTitle(task.title || task.name);
+                                        setNewTaskDuration(task.planned_duration_minutes || task.duration || '');
+                                    }}><Edit2 size={20} /></button>
+                                    <button onClick={() => handleDeleteTask(task.id)}><Trash2 size={20} /></button>
                                 </div>
                             </div>
                         ))}
@@ -175,6 +200,34 @@ const Dashboard = () => {
                 </div>
 
             </div>
+            {/* Add Task Modal */}
+            <TaskModal
+                open={modalOpen}
+                onClose={() => setModalOpen(false)}
+                onSubmit={handleAddTask}
+                title={newTaskTitle}
+                duration={newTaskDuration}
+                setTitle={setNewTaskTitle}
+                setDuration={setNewTaskDuration}
+                isUpdate={false}
+            />
+            {/* Update Task Modal */}
+            <TaskModal
+                open={!!editingTask}
+                onClose={() => setEditingTask(null)}
+                onSubmit={e => {
+                    e.preventDefault();
+                    handleUpdateTask(editingTask.id, {
+                        title: newTaskTitle,
+                        planned_duration_minutes: newTaskDuration ? parseInt(newTaskDuration) : null
+                    });
+                }}
+                title={newTaskTitle}
+                duration={newTaskDuration}
+                setTitle={setNewTaskTitle}
+                setDuration={setNewTaskDuration}
+                isUpdate={true}
+            />
         </div>
     );
 };
